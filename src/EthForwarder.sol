@@ -30,6 +30,10 @@ contract EthForwarder is Ownable, Pausable {
         recipient = _recipient;
         targetBalance = _targetBalance;
         remainder = _remainder;
+        emit PauserSet(_pauser);
+        emit RecipientSet(_recipient);
+        emit RemainderSet(_remainder);
+        emit TargetBalanceSet(_targetBalance);
     }
 
     receive() external payable {}

@@ -32,6 +32,19 @@ contract EthForwarderTest is Test {
         assertEq(forwarder.targetBalance(), 10 ether);
     }
 
+    function testConstructorEmitsEvents() public {
+        address expected = vm.computeCreateAddress(address(this), vm.getNonce(address(this)));
+        vm.expectEmit(false, false, false, true, expected);
+        emit PauserSet(pauser);
+        vm.expectEmit(false, false, false, true, expected);
+        emit RecipientSet(recipient);
+        vm.expectEmit(false, false, false, true, expected);
+        emit RemainderSet(remainder);
+        vm.expectEmit(false, false, false, true, expected);
+        emit TargetBalanceSet(10 ether);
+        new EthForwarder(owner, pauser, recipient, remainder, 10 ether);
+    }
+
     function testForwardAmountsSplitsShortfallAndRest() public {
         vm.deal(address(forwarder), 20 ether);
         vm.deal(recipient, 3 ether);
