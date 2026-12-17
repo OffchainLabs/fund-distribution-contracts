@@ -140,6 +140,18 @@ contract EthForwarderTest is Test {
         assertTrue(forwarder.paused());
     }
 
+    function testUnpauseOnlyOwner() public {
+        vm.prank(pauser);
+        forwarder.pause();
+
+        vm.expectRevert("Ownable: caller is not the owner");
+        forwarder.unpause();
+        vm.expectRevert("Ownable: caller is not the owner");
+        vm.prank(pauser);
+        forwarder.unpause();
+        assertTrue(forwarder.paused());
+    }
+
     function testSetPauser() public {
         address other = address(0x4444);
 
