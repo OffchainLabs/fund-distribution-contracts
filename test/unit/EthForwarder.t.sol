@@ -2,6 +2,7 @@
 pragma solidity ^0.8.16;
 
 import "../../src/EthForwarder.sol";
+import "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 
 import "../mocks/Empty.sol";
 
@@ -13,6 +14,7 @@ contract EthForwarderTest is Test {
     address pauser = address(0x5555);
     address recipient = address(0x2222);
     address remainder = address(0x3333);
+    address proxyAdmin = address(0x6666);
 
     event Forwarded(uint256 toRecipient, uint256 toRemainder);
     event PauserSet(address pauser);
@@ -21,10 +23,15 @@ contract EthForwarderTest is Test {
     event TargetBalanceSet(uint256 targetBalance);
 
     function setUp() public {
-        forwarder = new EthForwarder(owner, pauser, recipient, remainder, 10 ether);
+        forwarder = _deploy(recipient, remainder);
     }
 
-    function testConstructor() public {
+    function _deploy(address _recipient, address _remainder) internal returns (EthForwarder) {
+        bytes memory data = abi.encodeCall(EthForwarder.initialize, (owner, pauser, _recipient, _remainder, 10 ether));
+        return EthForwarder(payable(new TransparentUpgradeableProxy(address(new EthForwarder()), proxyAdmin, data)));
+    }
+
+    function testInitialize() public {
         assertEq(forwarder.owner(), owner);
         assertEq(forwarder.pauser(), pauser);
         assertEq(forwarder.recipient(), recipient);
@@ -32,7 +39,8 @@ contract EthForwarderTest is Test {
         assertEq(forwarder.targetBalance(), 10 ether);
     }
 
-    function testConstructorEmitsEvents() public {
+    function testInitializeEmitsEvents() public {
+        address impl = address(new EthForwarder());
         address expected = vm.computeCreateAddress(address(this), vm.getNonce(address(this)));
         vm.expectEmit(false, false, false, true, expected);
         emit PauserSet(pauser);
@@ -42,7 +50,20 @@ contract EthForwarderTest is Test {
         emit RemainderSet(remainder);
         vm.expectEmit(false, false, false, true, expected);
         emit TargetBalanceSet(10 ether);
-        new EthForwarder(owner, pauser, recipient, remainder, 10 ether);
+        new TransparentUpgradeableProxy(
+            impl, proxyAdmin, abi.encodeCall(EthForwarder.initialize, (owner, pauser, recipient, remainder, 10 ether))
+        );
+    }
+
+    function testInitializeTwiceReverts() public {
+        vm.expectRevert("Initializable: contract is already initialized");
+        forwarder.initialize(owner, pauser, recipient, remainder, 10 ether);
+    }
+
+    function testImplementationCannotBeInitialized() public {
+        EthForwarder impl = new EthForwarder();
+        vm.expectRevert("Initializable: contract is already initialized");
+        impl.initialize(owner, pauser, recipient, remainder, 10 ether);
     }
 
     function testForwardAmountsSplitsShortfallAndRest() public {
@@ -83,7 +104,7 @@ contract EthForwarderTest is Test {
     }
 
     function testForwardRecipientRejects() public {
-        forwarder = new EthForwarder(owner, pauser, address(new Empty()), remainder, 10 ether);
+        forwarder = _deploy(address(new Empty()), remainder);
         vm.deal(address(forwarder), 20 ether);
 
         vm.expectRevert(EthForwarder.TransferFailed.selector);
@@ -91,7 +112,7 @@ contract EthForwarderTest is Test {
     }
 
     function testForwardRemainderRejects() public {
-        forwarder = new EthForwarder(owner, pauser, recipient, address(new Empty()), 10 ether);
+        forwarder = _deploy(recipient, address(new Empty()));
         vm.deal(address(forwarder), 20 ether);
 
         vm.expectRevert(EthForwarder.TransferFailed.selector);
@@ -99,7 +120,7 @@ contract EthForwarderTest is Test {
     }
 
     function testForwardZeroSendsNothing() public {
-        forwarder = new EthForwarder(owner, pauser, address(new Empty()), address(new Empty()), 10 ether);
+        forwarder = _deploy(address(new Empty()), address(new Empty()));
 
         vm.expectEmit(false, false, false, true, address(forwarder));
         emit Forwarded(0, 0);

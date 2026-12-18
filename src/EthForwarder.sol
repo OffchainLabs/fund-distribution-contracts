@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.16;
 
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/security/Pausable.sol";
+import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol";
 
 /// @notice Tops up a recipient to a target balance from received ETH and sends the rest to a remainder address.
-contract EthForwarder is Ownable, Pausable {
+/// @dev Deployed behind a TransparentUpgradeableProxy.
+contract EthForwarder is OwnableUpgradeable, PausableUpgradeable {
     /// @notice Address allowed to pause alongside the owner.
     address public pauser;
     /// @notice Address whose balance is topped up.
@@ -24,7 +25,21 @@ contract EthForwarder is Ownable, Pausable {
     error NotPauser();
     error TransferFailed();
 
-    constructor(address _owner, address _pauser, address _recipient, address _remainder, uint256 _targetBalance) {
+    constructor() {
+        _disableInitializers();
+    }
+
+    /// @notice Initializes the proxy's state.
+    /// @param _owner Owner address.
+    /// @param _pauser Pauser address.
+    /// @param _recipient Recipient address.
+    /// @param _remainder Remainder address.
+    /// @param _targetBalance Recipient's target balance in wei.
+    function initialize(address _owner, address _pauser, address _recipient, address _remainder, uint256 _targetBalance)
+        external
+        initializer
+    {
+        __Pausable_init();
         _transferOwnership(_owner);
         pauser = _pauser;
         recipient = _recipient;

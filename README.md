@@ -36,7 +36,7 @@ When setting up a new route, make sure the token exists on both side by the conf
 
 EthForwarder.sol forwards ETH.
 
-Anyone can call `forward` to top a recipient up to a target balance and send the rest to a remainder address. The forwarder keeps nothing. The owner can change the pauser, recipient, remainder and target. The pauser or owner can pause `forward`; only the owner can unpause.
+Anyone can call `forward` to top a recipient up to a target balance and send the rest to a remainder address. The forwarder keeps nothing. The owner can change the pauser, recipient, remainder and target. The pauser or owner can pause `forward`; only the owner can unpause. It is deployed behind a `TransparentUpgradeableProxy`.
 
 ## Installation
 
