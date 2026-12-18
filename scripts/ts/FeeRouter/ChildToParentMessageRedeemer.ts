@@ -71,6 +71,7 @@ export abstract class ChildToParentMessageRedeemer {
       try {
         toBlock = await this.redeemChildToParentMessages(oneOff)
       } catch (err) {
+        if (oneOff) throw err
         console.log('err', err)
       }
       if (oneOff) {
